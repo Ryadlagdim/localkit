@@ -1,11 +1,11 @@
 # LocalKit
 
-Every file tool, right in your browser. Drop a file on the home page and LocalKit detects what it is and shows everything you can do with it. **581 tools** across 12 categories: Images, PDF, Data, Developer, Text, Design, Files, Utilities, Business, Social, Security and Media.
+Every file tool, right in your browser. Drop a file on the home page and LocalKit detects what it is and shows everything you can do with it. **618 tools** across 12 categories: Images, PDF, Data, Developer, Text, Design, Files, Utilities, Business, Social, Security and Media.
 
 ## Privacy model (honest version)
 
-- **Local tools (579 of 581):** everything runs in your browser with WebAssembly and canvas. Your files never leave your device. Works offline once loaded.
-- **Online tools (2 of 581):** a small number of things genuinely cannot run in a browser. Those tools are clearly marked **"uses an online service"**, name the service, explain what is sent, and refuse to run until you tick a consent box, every time:
+- **Local tools (615 of 618):** everything runs in your browser with WebAssembly and canvas. Your files never leave your device. Works offline once loaded.
+- **Online tools (3 of 618):** a small number of things genuinely cannot run in a browser. Those tools are clearly marked **"uses an online service"**, name the service, explain what is sent, and refuse to run until you tick a consent box, every time:
   - **HTTP Client** sends your request through the free public CORS proxy `api.cors.lol` (browsers block most cross-site requests). The proxy can see the URL and data. It is rate-limited.
   - **LaTeX Formula Preview** sends the formula text to `latex.codecogs.com`, which returns an image.
 - **Usage stats:** anonymous tool-usage events (tool name, category, run time, error type, zero-result searches, dropped file *types*) are stored **only in your own browser's localStorage** and visible only to you. Never transmitted, no file names, no contents, no identifiers. You can turn collection off from the first-visit notice.
@@ -48,7 +48,14 @@ Matched against Jellykit's sitemap (548 tools): **541 have a LocalKit equivalent
 - **Hover/focus/long-press descriptions** on every tool card; online tools say they work outside the browser.
 - Tools can carry hidden search keywords and appear in several categories.
 
+- **Compression**: Compress Anything (auto, before/after sizes, never returns a larger file), Compress Image to Target Size, Shrink Office File, ZIP Recompress, GZIP Compress/Decompress. 7z/RAR/tar cannot be created in the browser.
+- **Media converters by name**: MP4 to MP3, Video to MP3 (MOV/MKV/WebM/AVI), Video to WAV/AAC/OGG/FLAC/M4A, audio pairs (WAV/M4A/OGG/FLAC/AAC/MP3), MOV/MKV/AVI/WebM/WMV/FLV to MP4, MP4/MOV/MKV to WebM.
+- **Fetch File from Direct Link** (online, consent box): direct file links only. YouTube and other streaming/social sites are blocked on purpose (their terms forbid downloading).
+- **Loading splash** with reduced-motion support.
+
 ## Not built yet (honest list)
+
+Full PDF editor (add/edit text on the page) and further iLovePDF parity, the Cloudflare backend and admin page (held back until then).
 
 PPTX/Excel to PDF, PDF to Excel/PowerPoint/Markdown, searchable-PDF OCR, Repair PDF, PDF grayscale, AI background remover, LaTeX compiler. CMYK conversion and legacy .doc/.ppt/.xls binaries are not possible with browser libraries.
 

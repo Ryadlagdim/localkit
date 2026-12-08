@@ -37,3 +37,20 @@ framesTool('Video Thumbnails','One still per second (ZIP)','video/*',['video'],o
 framesTool('GIF Frames','Extract every GIF frame (ZIP)','.gif,image/gif',['image','ext:gif'],o=>`null`);
 LK.file('Media','GIF to PNG','First frame of a GIF',{kinds:['ext:gif'],accept:'.gif',run:async(fs,o,out)=>{const im=await loadImg(fs[0]),[c,x]=cv(im.width,im.height);x.drawImage(im,0,0);out.clear();out.add(await toBlob(c,'image/png'),base(fs[0].name)+'.png')}});
 LK.file('Media','GIF Maker (from images)','Photos to an animated GIF',{kinds:['image'],accept:'image/*',multi:true,opts:[{k:'fps',l:'Frames per second',t:'num',v:2},{k:'w',l:'Width',t:'num',v:480}],run:async(fs,o,out)=>{if(fs.length<2)throw Error('Choose at least 2 images');const f=await ff(out.el);window.__ffOut=out.el;window.__ffBusy=true;for(let i=0;i<fs.length;i++){const im=await loadImg(fs[i]),[c,x]=cv(o.w,Math.round(im.height*o.w/im.width));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);await f.writeFile(`img_${String(i).padStart(3,'0')}.png`,new Uint8Array(await (await toBlob(c,'image/png')).arrayBuffer()))}const code=await f.exec(['-framerate',String(o.fps),'-i','img_%03d.png','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','animation.gif']);window.__ffBusy=false;for(let i=0;i<fs.length;i++)await f.deleteFile(`img_${String(i).padStart(3,'0')}.png`).catch(()=>{});if(code!==0){badFF(f);throw Error('ffmpeg failed (exit '+code+')')};const data=await f.readFile('animation.gif');await f.deleteFile('animation.gif').catch(()=>{});result(out.el,new Blob([data.buffer],{type:'image/gif'}),'animation.gif',true)}});
+
+// ---- Named converters (easy to find by name) ----
+(()=>{
+ const A={mp3:AF['MP3'],wav:AF['WAV'],ogg:AF['OGG'],m4a:AF['M4A (AAC)'],flac:AF['FLAC'],aac:['-c:a','aac','-b:a','192k','aac']};
+ const VIDX='.mp4,.mov,.mkv,.webm,.avi,.m4v,.wmv,.flv,.3gp,.mpg,.mpeg,video/*';
+ const kwv='video mp4 mov mkv webm avi m4v wmv flv extract audio sound convert';
+ const reg=(n,d,kinds,acc,args,out,kw)=>LK.file('Media',n,d,{kinds,accept:acc,kw,also:['Files'],help:d+' Runs in your browser with ffmpeg (about 31 MB downloaded the first time, then cached). Large videos are slow.',opts:[],
+  run:async(fs,o,o2)=>{try{await runFF(fs[0],args,'output.'+out,o2.el,mimeOf('x.'+out))}catch(e){throw Error(/audio|stream|Output file|does not contain/i.test(e.message)&&out in A?'This file has no audio track, or the format is not supported.':e.message)}}});
+ reg('MP4 to MP3','Extract the audio of an MP4 video as an MP3 file.',['video','ext:mp4'],VIDX,['-vn',...A.mp3.slice(0,-1)],'mp3',kwv+' mp4 to mp3');
+ reg('Video to MP3 (MOV, MKV, WebM, AVI)','Extract the audio of any video (MOV, MKV, WebM, AVI, MP4...) as MP3.',['video'],VIDX,['-vn',...A.mp3.slice(0,-1)],'mp3',kwv+' mov to mp3 mkv to mp3 webm to mp3 avi to mp3 mp4 to mp3');
+ for(const f of ['wav','aac','ogg','flac','m4a'])reg('Video to '+f.toUpperCase(),'Extract the audio of a video as '+f.toUpperCase()+'.',['video'],VIDX,['-vn',...A[f].slice(0,-1)],f,kwv+' to '+f);
+ for(const [a,b] of [['wav','mp3'],['m4a','mp3'],['ogg','mp3'],['flac','mp3'],['aac','mp3'],['mp3','wav'],['m4a','wav'],['flac','wav'],['mp3','ogg'],['mp3','flac'],['wav','flac'],['wav','ogg'],['mp3','m4a'],['wav','m4a']])
+  reg(a.toUpperCase()+' to '+b.toUpperCase(),'Convert '+a.toUpperCase()+' audio to '+b.toUpperCase()+'.',['audio','ext:'+a],'.'+a+',audio/*',['-vn',...A[b].slice(0,-1)],b,'audio convert '+a+' to '+b);
+ const V4=['-c:v','libx264','-preset','ultrafast','-c:a','aac'],W=['-c:v','libvpx','-b:v','1M','-c:a','libvorbis'];
+ for(const [a,b,args] of [['mov','mp4',V4],['mkv','mp4',V4],['avi','mp4',V4],['webm','mp4',V4],['wmv','mp4',V4],['flv','mp4',V4],['mp4','webm',W],['mov','webm',W],['mkv','webm',W]])
+  reg(a.toUpperCase()+' to '+b.toUpperCase(),'Convert '+a.toUpperCase()+' video to '+b.toUpperCase()+'.',['video','ext:'+a],'.'+a+',video/*',args,b,'video convert '+a+' to '+b);
+})();
