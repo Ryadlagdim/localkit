@@ -14,7 +14,7 @@ aggregate stats and real server-side admin authentication. Free tier is enough.
 
 ## Deploy steps (what Ryad does, about 10 minutes)
 1. Install Node 20+, then in this folder: `npm i -g wrangler` and `npx wrangler login`
-   (opens Cloudflare in the browser; the account is already created).
+   (opens Cloudflare in the browser; sign in to your Cloudflare account, or create a free one).
 2. Create the database: `npx wrangler d1 create localkit`
    Copy the `database_id` it prints into `wrangler.toml` (replace PASTE_DATABASE_ID_HERE).
 3. Create the tables: `npx wrangler d1 execute localkit --file=schema.sql`
@@ -35,7 +35,7 @@ aggregate stats and real server-side admin authentication. Free tier is enough.
 - `GET /api/stats?days=30` aggregates only (needs session)
 
 ## Notes
-- Tested: worker syntax validated, D1 schema reviewed. The live deploy itself needs the
-  Cloudflare account (already created) and the steps above, which only Ryad can complete
+- Tested: worker syntax validated, D1 schema reviewed. The live deploy itself needs a
+  Cloudflare account and the steps above, which only Ryad can complete
   (wrangler login opens his own browser).
 - If the worker is ever unreachable, the site keeps working; stats events are simply skipped.
