@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalKit - free file tools, 100% in your browser</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<nav class="top"><a class="logo" href="#" aria-label="LocalKit home">Local<span>Kit</span></a><div class="sp"></div><span class="pill" title="Files stay on your device; tools marked online ask first">Nothing leaves your device*</span><button id="theme" class="ghost" title="Light / dark" aria-label="Toggle light and dark theme">Theme</button></nav>
+<header class="hero"><h1>Every file tool, <span class="grad">right in your browser.</span></h1><p>Images, PDFs, video, audio, data, code and more. Drop a file and we show what you can do with it.</p>
+<div id="drop" role="button" tabindex="0" aria-label="Drop files here or press Enter to choose files"><b>Drop anything here</b><span>or click to choose files. We figure out what it is.</span><input id="fi" type="file" multiple class="hide"></div>
+<div class="hrow"><button id="camBtn" class="sec">Take a photo</button><input id="search" type="search" aria-label="Search tools" placeholder="Search tools (e.g. compress, QR, merge, json)"></div></header>
+<main>
+<section id="files"></section>
+<section id="suggest" class="hide"><h2>Suggested for your file</h2><div id="actions"></div></section>
+<section id="dir"><h2>All tools <small id="count"></small></h2><div class="chips" id="chips"></div><div id="grid" class="dgrid"></div></section>
+<div class="hide"><div id="tabs"></div><div id="tools"></div></div>
+</main>
+<dialog id="modal" aria-modal="true"><div class="mh"><b id="mt"></b><button class="ghost" id="mx" aria-label="Close">Close</button></div><div id="mb"></div></dialog>
+<footer>Local tools never upload your files. Tools marked <span class="obadge">online</span> ask for consent and say where data goes. Anonymous usage stats stay in your browser and can be turned off. <a href="README.md">What each file type supports</a></footer>
+<script src="analytics.js"></script><script src="app.js"></script><script src="app2.js"></script><script src="app3.js"></script><script src="init.js"></script>
+</body></html>
