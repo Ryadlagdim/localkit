@@ -1,6 +1,6 @@
 // ===== LocalKit framework: registry, directory UI, generic panels =====
 const LK=window.LK={list:[],tests:[],cats:['Images','PDF','Data','Developer','Text','Design','Files','Utilities','Business','Social','Security','Media']};
-const COL={Images:'#e8590c',PDF:'#e03131',Data:'#2f9e44',Developer:'#1971c2',Text:'#7048e8',Design:'#d6336c',Files:'#0c8599',Utilities:'#f08c00',Business:'#5f3dc4',Social:'#1c7ed6',Security:'#c92a2a',Media:'#099268'};
+const COL={Images:'#e8590c',PDF:'#e03131',Data:'#2f9e44',Developer:'#1971c2',Text:'#0d9488',Design:'#d6336c',Files:'#0c8599',Utilities:'#f08c00',Business:'#3b5bdb',Social:'#1c7ed6',Security:'#c92a2a',Media:'#099268'};
 LK.add=(cat,n,d,build,extra={})=>{LK.list.push({cat,n,d,build,...extra})};
 window.__lkform=form;function form(opts=[]){const els={};const wrap=h('div',{class:'row'});
  for(const o of opts){let i;
