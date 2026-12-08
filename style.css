@@ -136,3 +136,9 @@ dialog::backdrop{background:#0b0e1ccc;backdrop-filter:blur(3px)}
 .dgrid .tool:nth-child(10){animation-delay:280ms}
 .dgrid .tool:nth-child(11){animation-delay:308ms}
 .dgrid .tool:nth-child(12){animation-delay:336ms}
+
+.lkpop{position:fixed;z-index:60;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px #00000030;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.lkpop.show{opacity:1;transform:none}
+.lkpop b{display:block;font-size:14px;margin-bottom:4px}.lkpop .pd{color:var(--fg)}.lkpop .pm{color:var(--mut);font-size:11.5px;margin-top:6px}
+.lkpop .ph{margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--soft);font-size:12px}.lkpop .ph.on{background:#fff3bf;color:#6b5400}[data-t=dark] .lkpop .ph.on{background:#4a3d00;color:#ffe066}
+@media (prefers-reduced-motion:reduce){.lkpop{transition:none}}

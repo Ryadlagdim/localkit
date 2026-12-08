@@ -2,7 +2,7 @@
 const LK=window.LK={list:[],tests:[],cats:['Images','PDF','Data','Developer','Text','Design','Files','Utilities','Business','Social','Security','Media']};
 const COL={Images:'#e8590c',PDF:'#e03131',Data:'#2f9e44',Developer:'#1971c2',Text:'#7048e8',Design:'#d6336c',Files:'#0c8599',Utilities:'#f08c00',Business:'#5f3dc4',Social:'#1c7ed6',Security:'#c92a2a',Media:'#099268'};
 LK.add=(cat,n,d,build,extra={})=>{LK.list.push({cat,n,d,build,...extra})};
-function form(opts=[]){const els={};const wrap=h('div',{class:'row'});
+window.__lkform=form;function form(opts=[]){const els={};const wrap=h('div',{class:'row'});
  for(const o of opts){let i;
   if(o.t=='sel'){i=h('select',{},...o.o.map(x=>h('option',{value:Array.isArray(x)?x[0]:x},Array.isArray(x)?x[1]:x)));if(o.v!=null)i.value=o.v}
   else if(o.t=='chk'){i=h('input',{type:'checkbox'});i.checked=!!o.v}
@@ -31,7 +31,7 @@ LK.file=(cat,n,d,o)=>LK.add(cat,n,d,(ctx)=>{const f=form(o.opts),out=outBox();le
   catch(e){out.msg('Error: '+e.message);window.AN&&AN.run(n,performance.now()-t0,false,e.name||'Error');lkRetry(out,n,go)}
   out.progressDone();b.disabled=false;b.classList.remove('busy')};
  b.onclick=go;
- return h('div',{},o.help?h('p',{class:'out'},o.help):'',o.nofile?'':inp,info,f.el,h('div',{class:'row'},b),out.el)},{kinds:o.kinds,fileTool:true,dropFiles:true});
+ return h('div',{},o.help?h('p',{class:'out'},o.help):'',o.nofile?'':inp,info,f.el,h('div',{class:'row'},b),out.el)},{kinds:o.kinds,fileTool:true,dropFiles:true,kw:o.kw,also:o.also,online:o.online,service:o.service,long:o.long,fo:o});
 LK.text=(cat,n,d,fn,o={})=>{const mk=()=>({f:form(o.opts)});
  LK.tests.push([n,()=>fn(o.sample??'Hello World. Test 123, a@b.com https://x.io #tag @me',mk().f.get())]);
  LK.add(cat,n,d,()=>{const t=h('textarea',{placeholder:o.ph||'Paste or type here'});t.value=o.sample||'';const {f}=mk(),out=outBox();
@@ -50,13 +50,34 @@ LK.unit=(cat,n,d,table,def)=>{const names=Object.keys(table);LK.add(cat,n,d,()=>
 const modal=$('#modal');
 LK.open=async(t,ctx)=>{await ensureCore();window.AN&&AN.use(t.n,t.cat);$('#mt').textContent='';$('#mt').append(t.n,' ',t.online?h('span',{class:'obadge'},'uses an online service: '+(t.service||'')):'');$('#mb').innerHTML='';$('#mb').append(t.build(ctx||{}));modal.showModal()};
 $('#mx').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
-function toolCard(t,ctx){return h('button',{class:'tool',onclick:()=>LK.open(t,ctx)},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{},t.n),h('span',{},t.d)))}
+// ---- hover / focus / long-press description popover
+let lkPop=null,lkPopFor=null,lkLP=null;
+function popEl(){if(!lkPop){lkPop=h('div',{class:'lkpop',role:'tooltip',id:'lkpop'});document.body.append(lkPop)}return lkPop}
+function popText(t){const online=t.online,key=t.fileTool;
+ const how=online?'Uses an online service ('+(t.service||'external')+'). This tool works outside the browser: what you enter is sent to that service, and only after you tick a consent box.':(key?'Runs in your browser. Your file never leaves your device.':'Runs in your browser. Nothing is uploaded.');
+ return{title:t.n,desc:t.long||t.d,meta:t.cat+(t.also&&t.also.length?' · also in '+t.also.join(', '):''),how,online}}
+function showPop(card,t){const p=popEl(),x=popText(t);p.innerHTML='';p.append(h('b',{},x.title),h('div',{class:'pd'},x.desc),h('div',{class:'pm'},x.meta),h('div',{class:'ph'+(x.online?' on':'')},x.how));
+ p.classList.add('show');lkPopFor=card;card.setAttribute('aria-describedby','lkpop');
+ const r=card.getBoundingClientRect(),pw=Math.min(300,innerWidth-16);p.style.width=pw+'px';
+ let left=Math.min(Math.max(8,r.left+r.width/2-pw/2),innerWidth-pw-8),top=r.bottom+8;
+ p.style.left=left+'px';p.style.top=top+'px';const ph=p.offsetHeight;if(top+ph>innerHeight-8&&r.top-ph-8>8)p.style.top=(r.top-ph-8)+'px'}
+function hidePop(){if(lkPop)lkPop.classList.remove('show');if(lkPopFor){lkPopFor.removeAttribute('aria-describedby');lkPopFor=null}}
+addEventListener('scroll',hidePop,true);addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
+document.addEventListener('touchstart',e=>{if(lkPop&&lkPop.classList.contains('show')&&!e.target.closest('.tool'))hidePop()},{passive:true});
+function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{},t.n),h('span',{},t.d)));
+ let hov=null;c.addEventListener('mouseenter',()=>{hov=setTimeout(()=>showPop(c,t),350)});c.addEventListener('mouseleave',()=>{clearTimeout(hov);hidePop()});
+ c.addEventListener('focus',()=>showPop(c,t));c.addEventListener('blur',hidePop);
+ // touch: long-press shows the description, a short tap still opens the tool
+ c.addEventListener('touchstart',()=>{c._lp=false;lkLP=setTimeout(()=>{c._lp=true;showPop(c,t)},450)},{passive:true});
+ const endT=()=>clearTimeout(lkLP);c.addEventListener('touchend',endT);c.addEventListener('touchmove',endT,{passive:true});c.addEventListener('touchcancel',endT);
+ c.addEventListener('contextmenu',e=>{if(c._lp||e.pointerType==='touch'){e.preventDefault()}});
+ return c}
 let curCat='All';
 function renderDir(){if(!LK.list.length)return;const q=$('#search').value.trim().toLowerCase(),g=$('#grid');g.innerHTML='';
- const list=LK.list.filter(t=>(curCat=='All'||t.cat==curCat)&&(!q||(t.n+' '+t.d+' '+t.cat).toLowerCase().includes(q)));
+ const list=LK.list.filter(t=>(curCat=='All'||t.cat==curCat||(t.also&&t.also.includes(curCat)))&&(!q||(t.n+' '+t.d+' '+t.cat+' '+(t.kw||'')).toLowerCase().includes(q)));
  list.forEach(t=>g.append(toolCard(t)));if(!list.length){g.append(h('div',{class:'empty'},'No tools match "'+q+'". Try another word, or browse the categories above.'));if(q&&window.AN)AN.searchNone()}
  $('#count').textContent=list.length+' of '+LK.list.length+' tools';
- const ch=$('#chips');ch.innerHTML='';for(const c of ['All',...LK.cats]){const n=c=='All'?LK.list.length:LK.list.filter(t=>t.cat==c).length;if(!n)continue;ch.append(h('button',{class:'chip'+(c==curCat?' on':''),onclick:()=>{curCat=c;renderDir()}},c+' '+n))}}
+ const ch=$('#chips');ch.innerHTML='';for(const c of ['All',...LK.cats]){const n=c=='All'?LK.list.length:LK.list.filter(t=>t.cat==c||(t.also&&t.also.includes(c))).length;if(!n)continue;ch.append(h('button',{class:'chip'+(c==curCat?' on':''),onclick:()=>{curCat=c;renderDir()}},c+' '+n))}}
 $('#search').oninput=()=>{curCat='All';if(!LK.list.length){ensureTools().then(renderDir)}renderDir();if($('#search').value)$('#dir').scrollIntoView({behavior:'smooth'})};
 LK.init=()=>{renderDir()};
 window.afterFiles=(files,kinds)=>{if(!LK.list.length){ensureTools().then(()=>window.afterFiles(files,kinds));return}$('#suggest').classList.toggle('hide',!files.length);
