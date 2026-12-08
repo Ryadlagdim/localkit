@@ -31,7 +31,8 @@ addEventListener('keydown',e=>{const a=document.activeElement,typing=a&&/^(INPUT
  if(e.key=='/'&&!typing&&!modal.open){e.preventDefault();document.getElementById('search').focus()}
  if((e.key=='k'||e.key=='K')&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.getElementById('search').focus();document.getElementById('search').select()}});
 // ---- tool card with favorite star (overrides app3)
-function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{},t.n),h('span',{},t.d)));
+const lk4wbr=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/_/g,'_<wbr>');
+function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{html:lk4wbr(t.n)}),h('span',{html:lk4wbr(t.d)})));
  c.append(h('span',{class:'fav'+(lk4isFav(t.n)?' on':''),title:lk4isFav(t.n)?'Remove from favorites':'Add to favorites',onclick:e=>{e.stopPropagation();lk4toggleFav(t.n)}},'★'));
  let hov=null;c.addEventListener('mouseenter',()=>{hov=setTimeout(()=>showPop(c,t),350)});c.addEventListener('mouseleave',()=>{clearTimeout(hov);hidePop()});
  c.addEventListener('focus',()=>showPop(c,t));c.addEventListener('blur',hidePop);
