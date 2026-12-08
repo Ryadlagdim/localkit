@@ -1,0 +1,9 @@
+name = "localkit-backend"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+# Fill in after `npx wrangler d1 create localkit`:
+[[d1_databases]]
+binding = "DB"
+database_name = "localkit"
+database_id = "PASTE_DATABASE_ID_HERE"

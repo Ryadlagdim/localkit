@@ -26,33 +26,51 @@ async function recompressZip(f,o,prog){await ensureCore();const z=await JSZip.lo
   const already=['jpg','jpeg','png','gif','webp','mp3','mp4','zip','gz','jar'].includes(e);
   out.file(n,data,{compression:already?'STORE':'DEFLATE',compressionOptions:{level:9},date:z.files[n].date});prog&&prog(++i/names.length,i+' / '+names.length)}
  const b=await out.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:9},mimeType:f.type||'application/zip'});return{blob:b,imgs:imgsDone}}
-async function compressAny(f,o,prog){const e=ext(f.name),r={name:f.name,before:f.size};let best=null,note='';prog&&prog(.1,'Analyzing');
- if(IMG.includes(e)){const type=e=='png'||e=='bmp'||e=='gif'?(o.lossy?'image/webp':'image/png'):(e=='webp'?'image/webp':'image/jpeg');
-  const alpha=e=='png'&&await hasAlpha(f);const c=[];
-  const t=(alpha&&type=='image/jpeg')?'image/webp':type;
-  c.push([await reenc(f,t,o.q,o.maxDim),t]);if(e=='png'&&!o.lossy)c.push([await reenc(f,'image/png',1,o.maxDim),'image/png']);
-  const ok=c.filter(x=>x[0]&&x[0].size<f.size).sort((a,b)=>a[0].size-b[0].size)[0];
-  if(ok){best=ok[0];const ne=ok[1]=='image/jpeg'?'jpg':ok[1]=='image/webp'?'webp':'png';r.name=base(f.name)+'-compressed.'+ne;note=ne!=e&&!(e=='jpeg'&&ne=='jpg')?'Format changed to '+ne.toUpperCase()+' (lossy). ':'';note+='Image re-encoded'+(o.maxDim?`, longest side limited to ${o.maxDim}px`:'')+'.'}
-  else note=(e=='png'?'PNG is already well compressed. Tick "Allow lossy WebP" to shrink it further.':'Already optimized.')}
- else if(e=='pdf'){await ensureCore();const d=await PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true,updateMetadata:false});prog&&prog(.5,'Rewriting');
-  const b=new Blob([await d.save({useObjectStreams:true,addDefaultPage:false})],{type:'application/pdf'});if(b.size<f.size){best=b;r.name=base(f.name)+'-compressed.pdf';note='Lossless rewrite (text stays selectable). For a much smaller file with lower quality use PDF Compress.'}else note='Already optimized (a lossless rewrite is not smaller). Use PDF Compress for stronger, lossy shrinking.'}
- else if(OFF.includes(e)||ARC.includes(e)){const x=await recompressZip(f,{imgs:o.imgs,q:o.q,maxDim:o.maxDim||2000},prog);if(x.blob.size<f.size){best=x.blob;r.name=base(f.name)+'-compressed.'+e;note=`Archive recompressed at maximum level${x.imgs?`, ${x.imgs} picture(s) shrunk`:''}.`}else note='Already optimized.'}
+async function pagesToPdf(f,scale,q,prog){const doc=await openJs(f),n=doc.numPages,d=await PDFLib.PDFDocument.create();
+ for(let i=1;i<=n;i++){prog&&prog(.3+.6*i/n,`Page ${i}/${n}`);const c=await renderPage(doc,i,scale),jp=new Uint8Array(await (await toBlob(c,'image/jpeg',q)).arrayBuffer()),e=await d.embedJpg(jp),p=d.addPage([c.width/scale,c.height/scale]);p.drawImage(e,{x:0,y:0,width:c.width/scale,height:c.height/scale})}
+ return new Blob([await d.save()],{type:'application/pdf'})}
+async function compressAny(f,o,prog){const e=ext(f.name),r={name:f.name,before:f.size,tried:[]};const st=o.strength||'balanced';const cands=[];prog&&prog(.05,'Analyzing');
+ const tryC=(blob,name,label,warn)=>{r.tried.push({label,size:blob?blob.size:0,warn:!!warn});if(blob&&blob.size<f.size)cands.push({blob,name,label,warn});};
+ if(IMG.includes(e)){const nat=e=='jpg'?'image/jpeg':e=='png'?'image/png':e=='webp'?'image/webp':'image/png';const alpha=(e=='png'||e=='gif'||e=='webp')&&await hasAlpha(f);
+  const att=st=='light'?[[nat,.92,0,'Re-encoded, same format, quality 0.92']]:
+   st=='balanced'?[[nat,.8,2560,'Quality 0.80, max 2560px'],['image/webp',.78,2560,'WebP quality 0.78, max 2560px']]:
+   [[nat,.55,1600,'Quality 0.55, max 1600px'],['image/webp',.5,1600,'WebP quality 0.50, max 1600px'],['image/jpeg',.5,1600,'JPEG quality 0.50, max 1600px']];
+  let i=0;for(const [t,q,m,label] of att){prog&&prog(.15+.7*i++/att.length,'Trying: '+label);
+   if(t=='image/jpeg'&&alpha){r.tried.push({label:label+' (skipped: picture has transparency)',size:0,skip:true});continue}
+   try{const b=await reenc(f,t,q,m||undefined);const ne=t=='image/jpeg'?'jpg':t=='image/webp'?'webp':'png';
+    tryC(b,base(f.name)+'-compressed.'+ne,label+(ne!=e&&!(e=='jpeg'&&ne=='jpg')?' (format: '+ne.toUpperCase()+')':''),t!='image/png'&&e=='png')}catch(x){r.tried.push({label:label+' (failed: '+(x.message||x)+')',size:0})}}}
+ else if(e=='pdf'){await ensureCore();
+  try{const d=await PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true,updateMetadata:false});
+   try{d.setTitle('');d.setAuthor('');d.setSubject('');d.setKeywords([]);d.setProducer('');d.setCreator('')}catch(_){}
+   prog&&prog(.2,'Lossless rewrite');const b=new Blob([await d.save({useObjectStreams:true,addDefaultPage:false})],{type:'application/pdf'});
+   tryC(b,base(f.name)+'-compressed.pdf','Lossless structure rewrite, metadata stripped (text stays selectable)')}catch(x){r.tried.push({label:'Lossless rewrite (failed: '+(x.message||x)+')',size:0})}
+  if(st!='light'){try{const b=await pagesToPdf(f,2,.8,prog);tryC(b,base(f.name)+'-compressed.pdf','Pages re-drawn as sharp pictures (scale 2, JPEG 0.80). Text becomes an image',true)}catch(x){r.tried.push({label:'Picture rewrite HQ (failed: '+(x.message||x)+')',size:0})}}
+  if(st=='extreme'){try{const b=await pagesToPdf(f,1.3,.55,prog);tryC(b,base(f.name)+'-compressed.pdf','Pages re-drawn smaller (scale 1.3, JPEG 0.55). Text becomes an image, visible quality loss',true)}catch(x){r.tried.push({label:'Picture rewrite small (failed: '+(x.message||x)+')',size:0})}}}
+ else if(OFF.includes(e)||ARC.includes(e)){const pr=st=='light'?{q:.85,maxDim:2500}:st=='balanced'?{q:.75,maxDim:2000}:{q:.5,maxDim:1300};
+  const v1=await recompressZip(f,{imgs:false},prog);tryC(v1.blob,base(f.name)+'-compressed.'+e,'Repacked at maximum deflate level');
+  if(o.imgs!==false){const v2=await recompressZip(f,{imgs:true,q:pr.q,maxDim:pr.maxDim},prog);tryC(v2.blob,base(f.name)+'-compressed.'+e,`Repacked + pictures inside shrunk (q ${pr.q}, max ${pr.maxDim}px)`,st=='extreme')}}
  else if(e=='gz'||e=='7z'||e=='rar'||e=='mp4'||e=='mov'||e=='mkv'||e=='webm'||e=='mp3'||e=='ogg'||e=='m4a'||e=='wav'||e=='flac'||e=='avi'||e=='wmv'){
-  note=['mp4','mov','mkv','webm','avi','wmv'].includes(e)?'Video: use the Video Compress tool (it re-encodes in your browser; slow for large files).':['mp3','ogg','m4a','wav','flac'].includes(e)?'Audio: use the Audio Converter to a lower bitrate (WAV and FLAC shrink a lot as MP3/OGG).':'Already compressed; nothing to gain.'}
+  r.tried.push({label:'Nothing safe to try in this tool',size:0,skip:true});
+  r.extra=['mp4','mov','mkv','webm','avi','wmv'].includes(e)?'Video: use the Video Compress tool (it re-encodes in your browser; slow for large files).':['mp3','ogg','m4a','wav','flac'].includes(e)?'Audio: use the Audio Converter to a lower bitrate (WAV and FLAC shrink a lot as MP3/OGG).':'This format is already compressed; nothing to gain.'}
  else{const txt=TXT.includes(e)||(f.type||'').startsWith('text/');
-  if(txt){let t=await f.text(),m=t;try{m=minTxt(t,e)}catch(x){m=t;note='Could not minify ('+x.message+'). '}
-   const mb=new Blob([m],{type:f.type||'text/plain'});
-   if(o.gz||false){}
-   if(mb.size<f.size){best=mb;r.name=base(f.name)+'.min.'+e;note+='Whitespace and comments removed (content unchanged).'}
-   else note+='Already minimal.'}
-  else{const g=await gzip(f);if(g.size<f.size*0.95){best=g;r.name=f.name+'.gz';note='Compressed with gzip (unpack with any archive tool).'}else note='Already compressed; nothing to gain.'}}
- r.blob=best;r.after=best?best.size:f.size;r.note=note;return r}
+  if(txt){let t=await f.text(),m=t;try{m=minTxt(t,e)}catch(x){m=t}
+   tryC(new Blob([m],{type:f.type||'text/plain'}),base(f.name)+'.min.'+e,'Minified (whitespace and comments removed, content unchanged)');
+   if(st!='light'){const g=await gzip(new Blob([m]));tryC(g,base(f.name)+'.min.'+e+'.gz','Minified + gzip (.gz, unpack with any archive tool)')}}
+  else{const g=await gzip(f);tryC(g,f.name+'.gz','gzip (.gz, unpack with any archive tool)')}}
+ const win=cands.sort((a,b)=>a.blob.size-b.blob.size)[0];
+ r.blob=win?win.blob:null;r.after=win?win.blob.size:f.size;if(win){r.name=win.name;r.note=win.label+'.';r.warn=win.warn}
+ return r}
 const sizeLine=r=>r.blob?`${fb(r.before)} -> ${fb(r.after)} (${Math.round(100-r.after/r.before*100)}% smaller)`:`${fb(r.before)} unchanged`;
-const show=(out,r,f)=>{out.clear();out.add(r.blob||f,r.blob?r.name:f.name);out.el.append(h('div',{class:'out',style:'margin-top:6px'},h('b',{},sizeLine(r)),h('br'),r.note,r.blob?'':' The original file is returned, never a larger one.'))};
-const Q={k:'q',l:'Image quality (0.1-1)',t:'num',v:.75,step:'0.05',w:'70px'},M={k:'maxDim',l:'Longest side px (0 = keep)',t:'num',v:0,w:'80px'};
+const show=(out,r,f)=>{out.clear();out.add(r.blob||f,r.blob?r.name:f.name);const box=h('div',{class:'out',style:'margin-top:6px'},h('b',{},sizeLine(r)),h('br'));
+ if(r.note)box.append(r.note+' ');if(r.warn)box.append(h('b',{style:'color:#b45309'},'Quality loss: the result is lossy. '));
+ box.append(r.blob?'':'Nothing tried came out smaller, so the original is returned (a larger file is never returned).');
+ if(r.extra)box.append(h('div',{},r.extra));
+ if(r.tried&&r.tried.length){box.append(h('div',{style:'margin-top:4px'},h('b',{},'What was tried:')));const ul=h('ul',{style:'margin:2px 0 0 18px;font-size:.84rem'});r.tried.forEach(t=>ul.append(h('li',{},t.label+': '+(t.skip?'skipped':t.size?fb(t.size)+(t.size<r.before?' (smaller)':' (not smaller)'):'failed'))));box.append(ul)}
+ out.el.append(box)};
+const STR={k:'strength',l:'Strength',t:'sel',o:[['light','Light (lossless only)'],['balanced','Balanced'],['extreme','Extreme (smallest, visible quality loss)']],v:'balanced'};
 LK.file('Files','Compress Anything','Drop any file and get the smallest safe version with before and after sizes: images are re-encoded, PDFs rewritten losslessly, Office/ZIP files recompressed (pictures shrunk), text/JSON/CSV/SVG/HTML/CSS minified, other files gzipped. A larger result is never returned. Runs fully in your browser.',{kinds:['image','pdf','office','ext:zip','ext:json','ext:csv','ext:svg','ext:txt'],accept:'*/*',also:['Images','PDF','Utilities','Data'],kw:'compress reduce size smaller shrink optimize minify zip gzip memory space auto',btn:'Compress',
- opts:[Q,M,{k:'lossy',l:'Allow lossy WebP for PNG/BMP/GIF',t:'chk',v:false},{k:'imgs',l:'Shrink pictures inside Office/ZIP files',t:'chk',v:true}],
- run:async(fs,o,out)=>{out.progress(.05,'Starting');const r=await compressAny(fs[0],{...o,maxDim:o.maxDim||0},(p,l)=>out.progress(p,l));out.progressDone();show(out,r,fs[0])}});
+ opts:[STR,{k:'imgs',l:'Shrink pictures inside Office/ZIP files',t:'chk',v:true}],
+ run:async(fs,o,out)=>{out.progress(.05,'Starting');const r=await compressAny(fs[0],o,(p,l)=>out.progress(p,l));out.progressDone();show(out,r,fs[0])}});
 LK.file('Images','Compress Image to Target Size','Shrink a JPEG or WebP image to fit a size you choose (for example under 200 KB for an upload form). It lowers quality first, then dimensions. If the original is already smaller you get it back unchanged.',{kinds:['image'],accept:'image/*',kw:'image compress target size kb under limit upload reduce',btn:'Compress',
  opts:[{k:'kb',l:'Target size (KB)',t:'num',v:200,w:'90px'},{k:'fmt',l:'Format',t:'sel',o:[['image/jpeg','JPEG'],['image/webp','WebP']],v:'image/jpeg'}],
  run:async(fs,o,out)=>{const f=fs[0],target=Math.max(5,o.kb)*1024;if(f.size<=target){out.clear();out.add(f,f.name);out.el.append(h('div',{class:'out'},`Already ${fb(f.size)}, under the ${fb(target)} target. Original returned.`));return}
@@ -64,10 +82,10 @@ LK.file('Images','Compress Image to Target Size','Shrink a JPEG or WebP image to
   out.progressDone();out.clear();const ne=o.fmt=='image/jpeg'?'jpg':'webp';out.add(best.bl,base(f.name)+'-'+Math.round(target/1024)+'kb.'+ne);
   out.el.append(h('div',{class:'out',style:'margin-top:6px'},h('b',{},`${fb(f.size)} -> ${fb(best.bl.size)} (${Math.round(100-best.bl.size/f.size*100)}% smaller)`),h('br'),`${b.width}x${b.height} -> ${best.W}x${best.H}. Transparency is lost with JPEG.`))}});
 LK.file('Business','Shrink Office File (DOCX/XLSX/PPTX)','Make a Word, Excel or PowerPoint file smaller by shrinking the pictures inside it and recompressing the package. The file stays a valid Office file. Runs in your browser.',{kinds:['office'],accept:'.docx,.xlsx,.pptx,.odt,.ods,.odp',also:['Files'],kw:'docx xlsx pptx office compress shrink reduce size images word excel powerpoint',btn:'Shrink',
- opts:[Q,{k:'maxDim',l:'Longest picture side px',t:'num',v:1600,w:'80px'}],
- run:async(fs,o,out)=>{const r=await compressAny(fs[0],{q:o.q,maxDim:o.maxDim,imgs:true},(p,l)=>out.progress(p,l));out.progressDone();show(out,r,fs[0])}});
+ opts:[STR],
+ run:async(fs,o,out)=>{const r=await compressAny(fs[0],{strength:o.strength,imgs:true},(p,l)=>out.progress(p,l));out.progressDone();show(out,r,fs[0])}});
 LK.file('Files','ZIP Recompress','Re-pack a ZIP at the maximum compression level (and optionally shrink pictures inside). Never returns a larger file. 7z, RAR and tar cannot be created in the browser.',{kinds:['ext:zip'],accept:'.zip,.epub,.jar',kw:'zip recompress smaller archive compress',btn:'Recompress',
- opts:[{k:'imgs',l:'Also shrink JPG/PNG pictures inside',t:'chk',v:false},Q,{k:'maxDim',l:'Longest picture side px',t:'num',v:2000,w:'80px'}],
+ opts:[STR,{k:'imgs',l:'Also shrink JPG/PNG pictures inside',t:'chk',v:false}],
  run:async(fs,o,out)=>{const r=await compressAny(fs[0],o,(p,l)=>out.progress(p,l));out.progressDone();show(out,r,fs[0])}});
 LK.file('Files','GZIP Compress','Compress any file with gzip (.gz). If gzip does not make it smaller, the original is returned.',{accept:'*/*',kw:'gzip gz compress archive',btn:'Compress',
  run:async(fs,o,out)=>{const f=fs[0];out.progress(.4,'Compressing');const g=await gzip(f);out.progressDone();out.clear();if(g.size<f.size){out.add(g,f.name+'.gz');out.el.append(h('div',{class:'out'},`${fb(f.size)} -> ${fb(g.size)} (${Math.round(100-g.size/f.size*100)}% smaller)`))}else{out.add(f,f.name);out.el.append(h('div',{class:'out'},'gzip would not make this file smaller (it is already compressed). Original returned.'))}}});
