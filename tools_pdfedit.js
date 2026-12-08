@@ -134,5 +134,9 @@ async function peBuild(f,box){
      lp.drawImage(em,{x:Math.min(X1,X2),y:Math.min(Y1,Y2),width:Math.abs(X2-X1),height:Math.abs(Y2-Y1)})}}}
   const b=new Blob([await d.save()],{type:'application/pdf'});out.progressDone();out.clear();out.add(b,base(f.name)+'-edited.pdf');
   out.el.append(h('div',{class:'out',style:'margin-top:6px;font-size:.86rem'},`${keep.length} of ${st.pages.length} pages kept, ${st.pages.reduce((a,p)=>a+p.ops.length,0)} annotation(s) embedded. Annotations become part of the page (flattened).`))}catch(e){out.progressDone();out.msg('Error: '+e.message)}}
+ // fit the page to the stage width on narrow screens (touch phones)
+ try{const p1=await doc.getPage(1);const bw=p1.getViewport({scale:1}).width;
+  const avail=Math.min(stage.clientWidth||innerWidth,innerWidth)-40;
+  if(avail>120&&bw*st.scale>avail)st.scale=Math.max(.35,avail/bw)}catch(e){}
  drawSide();render()}
 })();

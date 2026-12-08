@@ -6,7 +6,7 @@ const lk4isFav=n=>lk4favs().includes(n);
 function lk4toggleFav(n){let f=lk4favs();f=f.includes(n)?f.filter(x=>x!=n):[n,...f].slice(0,40);localStorage.setItem('lk-favs',JSON.stringify(f));renderDir()}
 function lk4pushRecent(n){let r=lk4recent().filter(x=>x!=n);r.unshift(n);localStorage.setItem('lk-recent',JSON.stringify(r.slice(0,10)))}
 function lk4strip(){return document.getElementById('wtabs')}
-function lk4activate(w){lk4tabs.forEach(x=>x.tab.classList.toggle('on',x===w));const mb=document.getElementById('mb');mb.innerHTML='';mb.append(w.el);
+function lk4activate(w){lk4tabs.forEach(x=>x.tab.classList.toggle('on',x===w));try{w.tab.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}const mb=document.getElementById('mb');mb.innerHTML='';mb.append(w.el);
  const mt=document.getElementById('mt');mt.textContent='';mt.append(w.t.n,' ',w.t.online?h('span',{class:'obadge'},'uses an online service: '+(w.t.service||'')):'');
  const mall=document.getElementById('mall');if(mall)mall.classList.toggle('hide',lk4tabs.length<2)}
 function lk4closeTab(w){const i=lk4tabs.indexOf(w);if(i<0)return;lk4tabs.splice(i,1);w.tab.remove();w.el.remove();

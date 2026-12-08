@@ -37,6 +37,11 @@ Matched against Jellykit's sitemap (548 tools): **541 have a LocalKit equivalent
 - **PDF studio editor**: built (PDF Editor). Honest limit: existing PDF text cannot be edited in place; cover it with the whiteout and type over it.
 - **Full LaTeX document compiler**: no reliable free keyless service; formula preview is offered instead.
 
+## Changelog (round 10)
+
+- **Fully responsive**: phone (320px up), tablet, laptop and large screens, plus phone landscape. Full-screen sheets and a scrolling tab strip on phones, wider modal and grid on large screens, 44px touch targets, always-visible favorite stars on touch, safe-area padding for notched phones, tables scroll sideways instead of breaking the layout, and the PDF editor fits its page to the screen width on small screens (touch drawing and placing already used pointer events).
+- Tested with headless-Chrome screenshots at 320 / 375 / 430 / 768 / 1024 / 1440 px and 740x360 landscape, with zero horizontal overflow on every screen checked.
+
 ## Changelog (round 9)
 
 - **PDF Editor**: add text, highlights, whiteout, freehand drawing, rectangles, images and a drawn signature onto any page; rotate, delete and reorder pages; save flattens everything into a new PDF. Existing PDF text cannot be edited in place (stated in the tool).

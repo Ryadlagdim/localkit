@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" href="data:,">
+<title>LocalKit admin - usage stats</title><link rel="stylesheet" href="style.css">
+<style>
+.adminwrap{max-width:1000px;margin:0 auto;padding:20px}@media (max-width:640px){.adminwrap{padding:12px}input[type=password]{font-size:16px}}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mut);font-size:13px}
+canvas.chart{width:100%;height:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0 20px}
+table{width:100%;border-collapse:collapse;font-size:13px;display:block;overflow-x:auto;max-width:100%}td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+.note{background:var(--soft);border-radius:10px;padding:12px;font-size:13px;margin:10px 0}
+</style></head><body>
+<nav class="top"><a class="logo" href="index.html">Local<span>Kit</span></a><div class="sp"></div><span class="pill">admin - this device's stats only</span><a class="btn sec" href="index.html" style="text-decoration:none;padding:6px 12px;border-radius:9px">Back to tools</a></nav>
+<div id="gate" style="max-width:380px;margin:14vh auto;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px">
+<h1 style="font-size:20px;margin:0 0 6px">Admin access</h1>
+<p class="mut" style="font-size:13px;margin:0 0 14px" id="gatesub">Enter the admin password.</p>
+<input type="password" id="gpw" placeholder="Password" style="width:100%;margin-bottom:8px;display:none">
+<span id="setupfields" style="display:none"><input type="password" id="gpw1" placeholder="Choose a password (8+ chars)" style="width:100%;margin-bottom:8px"><input type="password" id="gpw2" placeholder="Repeat it" style="width:100%;margin-bottom:8px"></span>
+<button class="pri" id="gbtn" style="width:100%">Unlock</button>
+<p id="gerr" style="color:var(--err,#d33);font-size:13px;margin:8px 0 0"></p>
+</div>
+<div class="adminwrap" id="app" style="display:none">
+<h1 style="font-size:26px">Usage stats</h1>
+<div class="note"><b>Protection level.</b> This page asks for a password, and only a salted PBKDF2 hash is stored in this browser, never the password. The site source is public, so the page address itself is not the protection - the password is. On static hosting the gate is a browser-side check that a determined attacker could bypass, which is acceptable here because these stats are only this browser's own local data. Server-side protection (hashed passwords, sessions, rate limiting) is designed in BACKEND.md and may arrive later with an optional backend.</div>
+<div class="note"><b>Privacy.</b> These stats live only in this browser's localStorage - they were never sent anywhere. They contain tool names, event types, durations and error types, never file names or contents. Cross-device analytics would need an external service and a separate decision. <span id="optstate"></span></div>
+<div class="row">
+ <button id="optbtn" class="sec"></button>
+ <button id="clearbtn" class="ghost">Delete all stats</button>
+ <span class="mut" id="rawsize"></span>
+</div>
+<div class="statgrid" id="stats"></div>
+<h2>Top tools</h2><canvas class="chart" id="ch-tools"></canvas>
+<h2>Categories</h2><canvas class="chart" id="ch-cats"></canvas>
+<h2>Events per day (last 30)</h2><canvas class="chart" id="ch-days"></canvas>
+<h2>Slowest tools (avg run time)</h2><table id="tb-slow"></table>
+<h2>Failures and errors</h2><table id="tb-err"></table>
+<h2>Tool-to-tool paths</h2><table id="tb-path"></table>
+<h2>Zero-result searches</h2><table id="tb-search"></table>
+<h2>Dropped file types</h2><table id="tb-drop"></table>
+<h2>Audience profile</h2><table id="tb-prof"></table>
+<h2>Admin password</h2>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+ <input type="password" id="curpw" placeholder="Current password">
+ <input type="password" id="newpw" placeholder="New password (8+ chars)">
+ <input type="password" id="newpw2" placeholder="Repeat new password">
+ <button class="sec" id="chpw">Change password</button>
+ <button class="ghost" id="logout">Lock admin</button>
+ <span id="chmsg" class="mut" style="font-size:13px"></span>
+</div>
+</div>
+<script>const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e};const $=s=>document.querySelector(s);</script>
+<script src="analytics.js"></script>
+<script src="admin-gate.js"></script>
+<script>
+const d=AN.load(),ev=d.events;
+const $2=s=>document.querySelector(s);
+function bars(id,pairs,max){const c=$2(id),x=c.getContext('2d');const W=c.width=c.offsetWidth*2,H=c.height=c.offsetHeight*2;
+ x.clearRect(0,0,W,H);if(!pairs.length){x.fillStyle='#888';x.font='24px sans-serif';x.fillText('No data yet',20,50);return}
+ const M=max||Math.max(...pairs.map(p=>p[1])),bh=Math.min(44,(H-20)/pairs.length-8);
+ pairs.forEach((p,i)=>{const y=10+i*(bh+8),w=(W-260)*(p[1]/M);
+  x.fillStyle='#5b5bf0';x.beginPath();x.roundRect(230,y,w,bh,6);x.fill();
+  x.fillStyle='#888';x.font='22px sans-serif';x.textAlign='right';x.fillText(p[0].slice(0,26),222,y+bh*.68);
+  x.textAlign='left';x.fillText(String(p[1]),238+w,y+bh*.68)})}
+function lines(id,pairs){const c=$2(id),x=c.getContext('2d');const W=c.width=c.offsetWidth*2,H=c.height=c.offsetHeight*2;
+ x.clearRect(0,0,W,H);if(!pairs.length){x.fillStyle='#888';x.font='24px sans-serif';x.fillText('No data yet',20,50);return}
+ const M=Math.max(1,...pairs.map(p=>p[1])),n=pairs.length,pad=30;
+ x.strokeStyle='#5b5bf0';x.lineWidth=4;x.beginPath();
+ pairs.forEach((p,i)=>{const px=pad+i*(W-2*pad)/(n-1),py=H-20-(H-60)*(p[1]/M);i?x.lineTo(px,py):x.moveTo(px,py)});
+ x.stroke();x.fillStyle='#888';x.font='20px sans-serif';
+ x.fillText(pairs[0][0],pad,H-2);x.textAlign='right';x.fillText(pairs[n-1][0],W-pad,H-2);x.textAlign='left'}
+const cnt=(arr,key)=>{const m={};arr.forEach(e=>{const k=key(e);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+const uses=ev.filter(e=>e.e=='use'),runs=ev.filter(e=>e.e=='run'),errs=ev.filter(e=>e.e=='err'),fails=runs.filter(e=>!e.ok);
+// headline stats
+const sess={};ev.forEach(e=>{(sess[e.s]=sess[e.s]||[]).push(e)});
+const slens=Object.values(sess).map(a=>a.length>1?(a[a.length-1].ts-a[0].ts)/1000:0);
+const days=new Set(ev.map(e=>new Date(e.ts).toDateString()));
+$2('#stats').append(
+ ...[['Events',ev.length],['Tools used',new Set(uses.map(e=>e.t)).size],['Runs',runs.length],['Failures',fails.length],['Sessions',Object.keys(sess).length],['Avg session',slens.length?Math.round(slens.reduce((a,b)=>a+b,0)/slens.length)+'s':'-']]
+ .map(p=>h('div',{class:'stat'},h('b',{},String(p[1])),h('span',{},p[0]))));
+bars('#ch-tools',cnt(uses,e=>e.t).slice(0,15));
+bars('#ch-cats',cnt(uses,e=>e.c).slice(0,12));
+const dayMap={};ev.forEach(e=>{const k=new Date(e.ts).toISOString().slice(5,10);dayMap[k]=(dayMap[k]||0)+1});
+lines('#ch-days',Object.entries(dayMap).slice(-30));
+// slowest
+const agg={};runs.forEach(e=>{if(e.msb){(agg[e.t]=agg[e.t]||{});agg[e.t][e.msb]=(agg[e.t][e.msb]||0)+1}});
+const slow=Object.entries(agg).map(([t,o])=>{const top=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];return[t,top[0],Object.values(o).reduce((x,y)=>x+y,0)]}).sort((a,b)=>b[2]-a[2]).slice(0,12);
+$2('#tb-slow').innerHTML='<tr><th>Tool</th><th>usual duration</th><th>runs</th></tr>'+slow.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')||'<tr><td>No timed runs yet</td></tr>';
+$2('#tb-err').innerHTML='<tr><th>Where / tool</th><th>type / message</th><th>count</th></tr>'+[
+ ...cnt(fails,e=>e.t+' :: '+(e.err||'failed')).slice(0,10).map(p=>`<tr><td>${p[0].split(' :: ')[0]}</td><td>${p[0].split(' :: ')[1]}</td><td>${p[1]}</td></tr>`),
+ ...cnt(errs,e=>e.w+' :: '+(e.code||'Error')).slice(0,10).map(p=>`<tr><td>${p[0].split(' :: ')[0]}</td><td>${p[0].split(' :: ')[1]}</td><td>${p[1]}</td></tr>`)].join('')||'<tr><td>No failures or errors</td></tr>';
+// paths
+const paths={};Object.values(sess).forEach(a=>{const u=a.filter(e=>e.e=='use').map(e=>e.t);for(let i=0;i<u.length-1;i++){const k=u[i]+' -> '+u[i+1];paths[k]=(paths[k]||0)+1}});
+$2('#tb-path').innerHTML='<tr><th>Path</th><th>count</th></tr>'+(Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,12).map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td></tr>`).join('')||'<tr><td>No paths yet</td></tr>');
+$2('#tb-search').innerHTML='<tr><th>Searches with no result</th><th>count</th></tr><tr><td>total (queries are never stored)</td><td>'+ev.filter(e=>e.e=='search').length+'</td></tr>';
+$2('#tb-drop').innerHTML='<tr><th>File type dropped</th><th>count</th></tr>'+(cnt(ev.filter(e=>e.e=='drop'),e=>e.k).slice(0,15).map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td></tr>`).join('')||'<tr><td>None</td></tr>');
+const P=d.profile||{};
+$2('#tb-prof').innerHTML='<tr><th>Field</th><th>Value</th></tr>'+[['OS',P.os],['Browser',P.br],['Language',P.lang],['Timezone region',P.tz],['Screen class',P.scr],['Referrer',P.ref||'(direct)'],['Returning visitor',P.ret?'yes':'no']].map(p=>`<tr><td>${p[0]}</td><td>${p[1]??'-'}</td></tr>`).join('');
+// opt-out + clear
+const ob=$2('#optbtn');const paint=()=>{ob.textContent=AN.off()?'Stats collection is OFF - turn on':'Turn stats collection off';$2('#optstate').textContent=AN.off()?'Collection is currently OFF.':''};
+ob.onclick=()=>{AN.setOff(!AN.off());paint()};paint();
+$2('#clearbtn').onclick=()=>{if(confirm('Delete all stored stats on this device?')){AN.clear();location.reload()}};
+$2('#rawsize').textContent=(localStorage.getItem(AN.key)||'').length+' bytes stored';
+</script></body></html>
