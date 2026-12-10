@@ -7,7 +7,7 @@ function lk4toggleFav(n){let f=lk4favs();f=f.includes(n)?f.filter(x=>x!=n):[n,..
 function lk4pushRecent(n){let r=lk4recent().filter(x=>x!=n);r.unshift(n);localStorage.setItem('lk-recent',JSON.stringify(r.slice(0,10)))}
 function lk4strip(){return document.getElementById('wtabs')}
 function lk4activate(w){lk4tabs.forEach(x=>x.tab.classList.toggle('on',x===w));try{w.tab.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}const mb=document.getElementById('mb');mb.innerHTML='';mb.append(w.el);
- const mt=document.getElementById('mt');mt.textContent='';mt.append(w.t.n,' ',w.t.online?h('span',{class:'obadge'},'uses an online service: '+(w.t.service||'')):'');
+ const mt=document.getElementById('mt');mt.textContent='';mt.append(I18N.toolName(w.t.n),' ',w.t.online?h('span',{class:'obadge'},'uses an online service: '+(w.t.service||'')):'');
  const mall=document.getElementById('mall');if(mall)mall.classList.toggle('hide',lk4tabs.length<2)}
 function lk4closeTab(w){const i=lk4tabs.indexOf(w);if(i<0)return;lk4tabs.splice(i,1);w.tab.remove();w.el.remove();
  if(!lk4tabs.length){modal.close();return}lk4activate(lk4tabs[Math.min(i,lk4tabs.length-1)])}
@@ -16,9 +16,9 @@ LK.open=async(t,ctx)=>{await ensureCore();window.AN&&AN.use(t.n,t.cat);
  const ex=lk4tabs.find(w=>w.t.n===t.n);if(ex)lk4closeTab(ex);
  const el=h('div',{class:'wpage'});el.append(t.build(ctx||{}));
  const w={t,el};
- w.tab=h('button',{class:'wtab',role:'tab',onclick:()=>lk4activate(w),title:t.n},
-  h('span',{class:'wti',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),
-  h('span',{class:'wtn'},t.n),
+ w.tab=h('button',{class:'wtab',role:'tab',onclick:()=>lk4activate(w),title:I18N.toolName(t.n)},
+  h('span',{class:'wti',style:'background:'+COL[t.cat]},I18N.toolName(t.n).replace(/[^A-Za-z\u00C0-\u017F]/g,'').slice(0,2)),
+  h('span',{class:'wtn'},I18N.toolName(t.n)),
   h('span',{class:'wtx',title:'Close tab (Esc)',onclick:e=>{e.stopPropagation();lk4closeTab(w)}},'×'));
  lk4tabs.push(w);if(lk4tabs.length>lk4MAX)lk4closeTab(lk4tabs[0]);
  lk4strip().append(w.tab);lk4activate(w);if(!modal.open)modal.showModal();
@@ -32,7 +32,7 @@ addEventListener('keydown',e=>{const a=document.activeElement,typing=a&&/^(INPUT
  if((e.key=='k'||e.key=='K')&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.getElementById('search').focus();document.getElementById('search').select()}});
 // ---- tool card with favorite star (overrides app3)
 const lk4wbr=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/_/g,'_<wbr>');
-function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{html:lk4wbr(t.n)}),h('span',{html:lk4wbr(t.d)})));
+function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},I18N.toolName(t.n).replace(/[^A-Za-z\u00C0-\u017F]/g,'').slice(0,2)),h('div',{},h('b',{html:lk4wbr(I18N.toolName(t.n))}),h('span',{html:lk4wbr(I18N.toolDesc(t.d))})));
  c.append(h('span',{class:'fav'+(lk4isFav(t.n)?' on':''),title:lk4isFav(t.n)?'Remove from favorites':'Add to favorites',onclick:e=>{e.stopPropagation();lk4toggleFav(t.n)}},'★'));
  let hov=null;c.addEventListener('mouseenter',()=>{hov=setTimeout(()=>showPop(c,t),350)});c.addEventListener('mouseleave',()=>{clearTimeout(hov);hidePop()});
  c.addEventListener('focus',()=>showPop(c,t));c.addEventListener('blur',hidePop);
@@ -47,7 +47,7 @@ function lk4recentRow(q){let row=document.getElementById('recentrow');if(!row){r
  if(!r.length){row.classList.add('hide');return}
  row.classList.remove('hide');row.append(h('span',{class:'rlab'},'Jump back in:'),...r.map(t=>h('button',{class:'rchip',onclick:()=>{hidePop();LK.open(t)}},t.n)))}
 function renderDir(){if(!LK.list.length)return;const q=$('#search').value.trim().toLowerCase(),g=$('#grid');g.innerHTML='';
- const match=t=>(t.n+' '+t.d+' '+t.cat+' '+(t.kw||'')).toLowerCase().includes(q);
+ const match=t=>I18N.haystack(t).includes(q);
  let list;
  if(curCat=='__fav'){const F=lk4favs();list=LK.list.filter(t=>F.includes(t.n)&&(!q||match(t)))}
  else if(curCat=='__recent'){const R=lk4recent();list=R.map(n=>LK.list.find(t=>t.n===n)).filter(Boolean).filter(t=>!q||match(t))}

@@ -1,6 +1,6 @@
 const $=(s,e=document)=>e.querySelector(s);
 const h=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else if(k==='html')e.innerHTML=a[k];else e.setAttribute(k,a[k])}c.flat().forEach(x=>e.append(x));return e};
-const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const fmt=n=>{const fr=window.I18N&&I18N.lang==='fr',d=v=>String(v).replace('.',fr?',':'.');return n<1024?n+' '+(fr?'o':'B'):n<1048576?d((n/1024).toFixed(1))+' '+(fr?'Ko':'KB'):d((n/1048576).toFixed(2))+' '+(fr?'Mo':'MB')};
 function dl(blob,name){const u=URL.createObjectURL(blob);return h('a',{href:u,download:name},'Download '+name)}
 function result(box,blob,name,img){box.innerHTML='';box.append(dl(blob,name));if(img){box.append(h('br'));box.append(h('img',{class:'prev',src:URL.createObjectURL(blob)}))}}
 const u8=async f=>new Uint8Array(await f.arrayBuffer());

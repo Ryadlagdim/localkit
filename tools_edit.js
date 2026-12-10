@@ -15,7 +15,7 @@ function textEditor(f,box){const ta=h('textarea',{spellcheck:'false',style:'widt
   h('button',{onclick:()=>{const a=dlb(new Blob([ta.value],{type:'text/plain'}),f.name);box.append(h('div',{},a));a.click()}},'Save edited file'));
  box.append(row,ta,st);return ()=>ta.value}
 async function gridEditor(f,box){await loadScript('lib/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let sheets={};wb.SheetNames.forEach(n=>sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''}));
- let cur=wb.SheetNames[0];const tw=h('div',{style:'overflow:auto;max-height:420px;border:1px solid var(--line,#ccc)'}),info=h('div',{class:'out'});const sel=h('select',{},...wb.SheetNames.map(n=>h('option',{},n)));
+ let cur=wb.SheetNames[0];const tw=h('div',{style:'overflow:auto;max-height:420px;border:1px solid var(--line,#ccc)'}),info=h('div',{class:'out'});const sel=h('select',{},...wb.SheetNames.map(n=>h('option',{value:n},I18N.t(n))));
  const sync=()=>{const t=tw.querySelector('table');if(!t)return;sheets[cur]=[...t.rows].map(r=>[...r.cells].slice(1).map(c=>c.textContent))};
  const draw=()=>{const rows=sheets[cur];const w=Math.max(1,...rows.map(r=>r.length));const t=h('table',{style:'border-collapse:collapse;font-size:.82rem'});
   rows.slice(0,5000).forEach((r,i)=>{const tr=h('tr',{},h('td',{style:'background:#8882;padding:2px 6px;user-select:none'},String(i+1)));for(let c=0;c<w;c++)tr.append(h('td',{contenteditable:'true',style:'border:1px solid #8884;padding:2px 6px;min-width:60px'},String(r[c]??'')));t.append(tr)});

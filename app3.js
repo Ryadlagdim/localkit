@@ -44,11 +44,11 @@ LK.form=(cat,n,d,opts,fn)=>{LK.tests.push([n,()=>fn(form(opts).get())]);LK.add(c
 LK.calc=(cat,n,d,fields,fn)=>{LK.tests.push([n,()=>fn(form(fields.map(x=>({t:'num',...x}))).get())]);
  LK.add(cat,n,d,()=>{const f=form(fields.map(x=>({t:'num',...x}))),out=outBox();const go=()=>{try{const r=fn(f.get());out.text(typeof r=='string'?r:Object.entries(r).map(([k,v])=>k+': '+v).join('\n'))}catch(e){out.msg('Error: '+e.message)}};
   return h('div',{},f.el,h('div',{class:'row'},h('button',{onclick:go},'Calculate')),out.el)})};
-LK.unit=(cat,n,d,table,def)=>{const names=Object.keys(table);LK.add(cat,n,d,()=>{const v=h('input',{type:'number',value:1,style:'width:130px'}),a=h('select',{},...names.map(x=>h('option',{},x))),b=h('select',{},...names.map(x=>h('option',{},x))),out=outBox();a.value=def[0];b.value=def[1];
-  const go=()=>{const x=parseFloat(v.value);const conv=table.__fn?table.__fn(x,a.value,b.value):x*table[a.value]/table[b.value];out.msg(`${x} ${a.value} = ${+conv.toPrecision(10)} ${b.value}`)};v.oninput=a.onchange=b.onchange=go;go();return h('div',{},h('div',{class:'row'},v,a,h('label',{},'to'),b),out.el)})};
+LK.unit=(cat,n,d,table,def)=>{const names=Object.keys(table);LK.add(cat,n,d,()=>{const v=h('input',{type:'number',value:1,style:'width:130px'}),a=h('select',{},...names.map(x=>h('option',{value:x},I18N.t(x)))),b=h('select',{},...names.map(x=>h('option',{value:x},I18N.t(x)))),out=outBox();a.value=def[0];b.value=def[1];
+  const go=()=>{const x=parseFloat(v.value);const conv=table.__fn?table.__fn(x,a.value,b.value):x*table[a.value]/table[b.value];out.msg(`${x} ${a.value} = ${+conv.toPrecision(10)} ${b.value}`)};v.oninput=a.onchange=b.onchange=go;go();return h('div',{},h('div',{class:'row'},v,a,h('label',{},I18N.t('to')),b),out.el)})};
 // ===== directory UI =====
 const modal=$('#modal');
-LK.open=async(t,ctx)=>{await ensureCore();window.AN&&AN.use(t.n,t.cat);$('#mt').textContent='';$('#mt').append(t.n,' ',t.online?h('span',{class:'obadge'},'uses an online service: '+(t.service||'')):'');$('#mb').innerHTML='';$('#mb').append(t.build(ctx||{}));modal.showModal()};
+LK.open=async(t,ctx)=>{await ensureCore();window.AN&&AN.use(t.n,t.cat);$('#mt').textContent='';$('#mt').append(I18N.toolName(t.n),' ',t.online?h('span',{class:'obadge'},'uses an online service: '+(t.service||'')):'');$('#mb').innerHTML='';$('#mb').append(t.build(ctx||{}));modal.showModal()};
 $('#mx').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
 // ---- hover / focus / long-press description popover
 let lkPop=null,lkPopFor=null,lkLP=null;
@@ -64,7 +64,7 @@ function showPop(card,t){const p=popEl(),x=popText(t);p.innerHTML='';p.append(h(
 function hidePop(){if(lkPop)lkPop.classList.remove('show');if(lkPopFor){lkPopFor.removeAttribute('aria-describedby');lkPopFor=null}}
 addEventListener('scroll',hidePop,true);addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
 document.addEventListener('touchstart',e=>{if(lkPop&&lkPop.classList.contains('show')&&!e.target.closest('.tool'))hidePop()},{passive:true});
-function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},t.n.replace(/[^A-Za-z]/g,'').slice(0,2)),h('div',{},h('b',{},t.n),h('span',{},t.d)));
+function toolCard(t,ctx){const c=h('button',{class:'tool','data-tool':t.n,onclick:()=>{if(c._lp){c._lp=false;return}hidePop();LK.open(t,ctx)}},h('div',{class:'ico',style:'background:'+COL[t.cat]},I18N.toolName(t.n).replace(/[^A-Za-z\u00C0-\u017F]/g,'').slice(0,2)),h('div',{},h('b',{},t.n),h('span',{},t.d)));
  let hov=null;c.addEventListener('mouseenter',()=>{hov=setTimeout(()=>showPop(c,t),350)});c.addEventListener('mouseleave',()=>{clearTimeout(hov);hidePop()});
  c.addEventListener('focus',()=>showPop(c,t));c.addEventListener('blur',hidePop);
  // touch: long-press shows the description, a short tap still opens the tool

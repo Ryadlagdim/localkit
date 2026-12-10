@@ -1,5 +1,7 @@
 # LocalKit
 
+*Read this in French: [README.fr.md](README.fr.md).*
+
 Every file tool, right in your browser. Drop a file on the home page and LocalKit detects what it is and shows everything you can do with it. **627 tools** across 12 categories: Images, PDF, Data, Developer, Text, Design, Files, Utilities, Business, Social, Security and Media.
 
 ## Privacy model (honest version)

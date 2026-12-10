@@ -187,6 +187,7 @@ dialog::backdrop{background:#0b0e1ccc;backdrop-filter:blur(3px)}
 .chip{transition:background .14s,color .14s,border-color .14s}
 .chip.favc{color:#f59f00}
 #recentrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+@media (max-width:480px){#recentrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rlab{flex:none}}
 #recentrow.hide{display:none}
 .rlab{font-size:.8rem;color:var(--mut,#888)}
 .rchip{padding:4px 10px;border-radius:999px;border:1px dashed var(--line,#444);background:transparent;color:inherit;font-size:.8rem;cursor:pointer;transition:background .14s,border-color .14s}
@@ -233,7 +234,9 @@ dialog{max-height:calc(90vh - var(--sat) - var(--sab))}
  footer{padding-left:var(--sal);padding-right:var(--sar)}}
 footer{padding-bottom:calc(24px + var(--sab))}
 /* small phones */
-@media (max-width:640px){.top{background:var(--card)}.dgrid{grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr))}.tool{padding-right:30px}.tool b,.tool span{overflow-wrap:break-word}.tool div{min-width:0}.tool .fav{opacity:.6;padding:6px 8px}.tool .fav.on{opacity:1}}
+@media (max-width:640px){.top{background:var(--card)}.dgrid{grid-template-columns:repeat(auto-fill,minmax(min(160px,45%),1fr))}.tool{padding-right:30px}.tool b,.tool span{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.tool div{min-width:0}.tool .fav{opacity:.6;padding:6px 8px}.tool .fav.on{opacity:1}.rchip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* one column on narrow phones: French tool names are long and break badly in two */
+@media (max-width:480px){.dgrid{grid-template-columns:1fr}.tool b{font-size:14px}.tool span{font-size:12.5px}}
 @media (max-width:380px){
  .dgrid{gap:6px}
  .tool{padding:8px;gap:6px}.mh{font-size:16px}
