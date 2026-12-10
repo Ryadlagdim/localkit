@@ -2,7 +2,7 @@
 
 Tous les outils de fichiers, directement dans votre navigateur. Déposez un fichier sur la page d'accueil : LocalKit détecte son type et affiche tout ce que vous pouvez en faire. **627 outils** dans 12 catégories : Images, PDF, Données, Développeur, Texte, Design, Fichiers, Utilitaires, Business, Réseaux sociaux, Sécurité et Médias.
 
-Interface disponible en **français et en anglais** (bouton EN/FR en haut à droite). La langue suit celle de votre navigateur ; le français est choisi quand le navigateur n'indique ni français ni anglais. Votre choix est mémorisé dans ce navigateur.
+Interface disponible en **français et en anglais** (bouton EN/FR en haut à droite). Le site s'ouvre **en français** pour tout le monde ; l'anglais s'active avec le bouton. Votre choix est mémorisé dans ce navigateur et s'applique aux visites suivantes.
 
 ## Confidentialité (version honnête)
 

@@ -307,10 +307,7 @@ const STR=window.I18N_STR||{};
 let lang='en';
 function detect(){
  try{const saved=localStorage.getItem('lk-lang');if(saved==='fr'||saved==='en')return saved}catch(e){}
- const ls=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']).map(x=>String(x).toLowerCase());
- if(ls.some(x=>x.startsWith('fr')))return 'fr';
- if(ls.some(x=>x.startsWith('en')))return 'en';
- return 'fr'; // French when the browser language tells us nothing useful
+ return 'fr'; // French for every visitor; English is the explicit switch, and the choice above is remembered
 }
 function t(s){
  if(lang!=='fr'||typeof s!=='string'||!s)return s;
