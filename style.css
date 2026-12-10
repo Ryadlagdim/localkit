@@ -282,3 +282,14 @@ footer{padding-bottom:calc(24px + var(--sab))}
  .petools .peb{min-height:44px}
  .oconsent input{margin-top:0;width:22px;height:22px;flex:none}
 }
+
+/* privacy notice: full-width bar on phones, text on its own line, buttons side by side */
+@media (max-width:640px){
+ #lknotice{left:calc(8px + var(--sal));right:calc(8px + var(--sar));transform:none;max-width:none;flex-wrap:wrap;align-items:stretch;gap:8px;padding:12px 14px;font-size:13px}
+ #lknotice span{flex:1 1 100%;min-width:0}
+ #lknotice button{flex:1 1 0;min-height:40px;margin:0}
+}
+@media (max-width:400px){
+ #lknotice{font-size:12.5px;padding:10px 12px}
+ #lknotice button{min-height:38px}
+}

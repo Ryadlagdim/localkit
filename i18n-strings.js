@@ -263,3 +263,8 @@ Object.assign(window.I18N_STR,{
 "My Company":"Ma société","Client Name":"Nom du client",
 "Draw below, then choose the PDF and position. (A drawn image signature, not a legal e-signature.)":"Dessinez ci-dessous, puis choisissez le PDF et la position. (Signature dessinée, pas une signature électronique légale.)"
 });
+// ---- privacy notice and toasts
+Object.assign(window.I18N_STR,{
+"Turn off":"Désactiver","Dismiss":"Fermer","Retry":"Réessayer",
+"Something went wrong":"Un problème est survenu","A background task failed: ":"Une tâche en arrière-plan a échoué : "
+});
